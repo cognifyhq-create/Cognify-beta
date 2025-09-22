@@ -1,0 +1,1561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cognify - AI-Powered Legal Analysis</title>
+    <meta name="description" content="Free AI-powered contract analysis using Legal-BERT. Extract clauses, assess risks, and ensure compliance instantly.">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        /* Header */
+        .header {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 1rem 0;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: white;
+            text-decoration: none;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 2rem;
+            list-style: none;
+        }
+
+        .nav-links a {
+            color: white;
+            text-decoration: none;
+            opacity: 0.9;
+            transition: opacity 0.3s;
+        }
+
+        .nav-links a:hover {
+            opacity: 1;
+        }
+
+        /* Auth Forms */
+        .auth-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: calc(100vh - 80px);
+            padding: 2rem 0;
+        }
+
+        .auth-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 20px;
+            padding: 3rem;
+            width: 100%;
+            max-width: 450px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            animation: slideUp 0.6s ease-out;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .auth-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .auth-header h1 {
+            font-size: 2rem;
+            color: #333;
+            margin-bottom: 0.5rem;
+        }
+
+        .auth-header p {
+            color: #666;
+            font-size: 0.95rem;
+        }
+
+        .beta-badge {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            display: inline-block;
+            margin-bottom: 1rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: #555;
+            font-weight: 500;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e1e8ed;
+            border-radius: 12px;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            background: rgba(255, 255, 255, 0.9);
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+            background: white;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            text-decoration: none;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 100%;
+            position: relative;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 2px solid #667eea;
+            color: #667eea;
+        }
+
+        .btn-outline:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        .auth-footer {
+            text-align: center;
+            margin-top: 2rem;
+        }
+
+        .auth-footer a {
+            color: #667eea;
+            text-decoration: none;
+        }
+
+        .message {
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+        }
+
+        .error-message {
+            background: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #fecaca;
+        }
+
+        .success-message {
+            background: #d1fae5;
+            color: #065f46;
+            border: 1px solid #a7f3d0;
+        }
+
+        /* Dashboard */
+        .dashboard {
+            display: none;
+            background: #f8fafc;
+            min-height: 100vh;
+        }
+
+        .dashboard-header {
+            background: white;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 1rem 0;
+            position: sticky;
+            top: 0;
+            z-index: 50;
+        }
+
+        .dashboard-nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+        }
+
+        .plan-badge {
+            background: #10b981;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .dashboard-content {
+            display: flex;
+        }
+
+        .sidebar {
+            width: 280px;
+            background: white;
+            border-right: 1px solid #e2e8f0;
+            padding: 2rem 0;
+            height: calc(100vh - 80px);
+            overflow-y: auto;
+        }
+
+        .sidebar-nav {
+            list-style: none;
+        }
+
+        .sidebar-nav li {
+            margin-bottom: 0.5rem;
+        }
+
+        .sidebar-nav a {
+            display: flex;
+            align-items: center;
+            padding: 12px 24px;
+            color: #64748b;
+            text-decoration: none;
+            transition: all 0.3s;
+            border-right: 3px solid transparent;
+        }
+
+        .sidebar-nav a:hover,
+        .sidebar-nav a.active {
+            background: #f1f5f9;
+            color: #667eea;
+            border-right-color: #667eea;
+        }
+
+        .sidebar-nav a .icon {
+            width: 20px;
+            height: 20px;
+            margin-right: 12px;
+            opacity: 0.7;
+        }
+
+        .main-content {
+            flex: 1;
+            padding: 2rem;
+            max-width: calc(100vw - 280px);
+        }
+
+        .page-header {
+            margin-bottom: 2rem;
+        }
+
+        .page-title {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #1e293b;
+            margin-bottom: 0.5rem;
+        }
+
+        .page-subtitle {
+            color: #64748b;
+            font-size: 1.1rem;
+        }
+
+        /* Cards */
+        .card {
+            background: white;
+            border-radius: 16px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            margin-bottom: 2rem;
+        }
+
+        .card-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .card-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #1e293b;
+        }
+
+        .card-body {
+            padding: 1.5rem;
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 16px;
+            padding: 1.5rem;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #1e293b;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            color: #64748b;
+            font-size: 0.95rem;
+        }
+
+        .stat-change {
+            font-size: 0.9rem;
+            margin-top: 0.5rem;
+        }
+
+        .stat-change.positive {
+            color: #10b981;
+        }
+
+        /* Upload Area */
+        .upload-area {
+            border: 2px dashed #cbd5e1;
+            border-radius: 16px;
+            padding: 3rem;
+            text-align: center;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .upload-area:hover {
+            border-color: #667eea;
+            background: #f8fafc;
+        }
+
+        .upload-area.dragover {
+            border-color: #667eea;
+            background: #eef2ff;
+        }
+
+        .upload-text {
+            font-size: 1.1rem;
+            color: #64748b;
+            margin-bottom: 0.5rem;
+        }
+
+        .upload-subtext {
+            font-size: 0.9rem;
+            color: #94a3b8;
+        }
+
+        /* Results */
+        .results-container {
+            margin-top: 2rem;
+        }
+
+        .analysis-result {
+            background: white;
+            border-radius: 16px;
+            border: 1px solid #e2e8f0;
+            margin-bottom: 1.5rem;
+            overflow: hidden;
+        }
+
+        .result-header {
+            background: #f8fafc;
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .result-title {
+            font-weight: 600;
+            color: #1e293b;
+        }
+
+        .risk-badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .risk-low {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .risk-medium {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .risk-high {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .result-content {
+            padding: 1.5rem;
+        }
+
+        .clause-section {
+            margin-bottom: 2rem;
+        }
+
+        .clause-section h4 {
+            color: #374151;
+            margin-bottom: 1rem;
+            font-size: 1.1rem;
+        }
+
+        .clause-list {
+            list-style: none;
+            margin: 0;
+        }
+
+        .clause-list li {
+            padding: 8px 12px;
+            margin: 4px 0;
+            background: #f9fafb;
+            border-radius: 8px;
+            border-left: 3px solid #10b981;
+        }
+
+        .risk-section {
+            margin-bottom: 2rem;
+        }
+
+        .risk-item {
+            padding: 12px;
+            margin: 8px 0;
+            border-radius: 8px;
+            border-left: 4px solid;
+        }
+
+        .risk-item.high {
+            background: #fef2f2;
+            border-left-color: #dc2626;
+        }
+
+        .risk-item.medium {
+            background: #fffbeb;
+            border-left-color: #d97706;
+        }
+
+        .risk-item.low {
+            background: #f0fdf4;
+            border-left-color: #16a34a;
+        }
+
+        .compliance-section {
+            margin-bottom: 2rem;
+        }
+
+        .compliance-item {
+            padding: 12px;
+            margin: 8px 0;
+            border-radius: 8px;
+            background: #fef2f2;
+            border-left: 4px solid #dc2626;
+        }
+
+        /* Loading Animation */
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .dashboard-content {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                width: 100%;
+                height: auto;
+            }
+            
+            .main-content {
+                max-width: 100%;
+            }
+            
+            .nav-links {
+                display: none;
+            }
+            
+            .auth-card {
+                margin: 1rem;
+                padding: 2rem;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 2rem;
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 0.9rem;
+        }
+
+        .footer a {
+            color: rgba(255, 255, 255, 0.9);
+            text-decoration: none;
+        }
+    </style>
+</head>
+<body>
+    <!-- Auth Section -->
+    <div id="authSection">
+        <header class="header">
+            <nav class="container">
+                <div class="nav">
+                    <a href="#" class="logo">Cognify</a>
+                    <ul class="nav-links">
+                        <li><a href="#features">Features</a></li>
+                        <li><a href="#about">About</a></li>
+                        <li><a href="mailto:cognifyhq@gmail.com">Contact</a></li>
+                    </ul>
+                </div>
+            </nav>
+        </header>
+
+        <div class="auth-container">
+            <div class="auth-card">
+                <!-- Login Form -->
+                <div id="loginForm">
+                    <div class="auth-header">
+                        <div class="beta-badge">FREE BETA</div>
+                        <h1>Welcome to Cognify</h1>
+                        <p>AI-powered legal contract analysis</p>
+                    </div>
+                    <div id="loginError" class="message error-message hidden"></div>
+                    <div id="loginSuccess" class="message success-message hidden"></div>
+                    <form id="loginFormElement">
+                        <div class="form-group">
+                            <label for="loginEmail">Email Address</label>
+                            <input type="email" id="loginEmail" class="form-control" placeholder="Enter your email" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="loginPassword">Password</label>
+                            <input type="password" id="loginPassword" class="form-control" placeholder="Enter your password" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary" id="loginButton">
+                            <span id="loginButtonText">Sign In - FREE</span>
+                            <span id="loginLoader" class="loading hidden"></span>
+                        </button>
+                    </form>
+                    <div class="auth-footer">
+                        <p>Don't have an account? <a href="#" onclick="showSignup()">Sign up free</a></p>
+                        <p><small>Developer? <a href="#" onclick="showDeveloperLogin()">Developer Login</a></small></p>
+                    </div>
+                </div>
+
+                <!-- Signup Form -->
+                <div id="signupForm" class="hidden">
+                    <div class="auth-header">
+                        <div class="beta-badge">FREE BETA</div>
+                        <h1>Join Cognify</h1>
+                        <p>Start analyzing contracts with AI - completely free</p>
+                    </div>
+                    <div id="signupError" class="message error-message hidden"></div>
+                    <div id="signupSuccess" class="message success-message hidden"></div>
+                    <form id="signupFormElement">
+                        <div class="form-group">
+                            <label for="signupName">Full Name</label>
+                            <input type="text" id="signupName" class="form-control" placeholder="Enter your full name" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="signupEmail">Email Address</label>
+                            <input type="email" id="signupEmail" class="form-control" placeholder="Enter your email" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="signupPassword">Password</label>
+                            <input type="password" id="signupPassword" class="form-control" placeholder="Create a password" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="signupCompany">Company (Optional)</label>
+                            <input type="text" id="signupCompany" class="form-control" placeholder="Your company name">
+                        </div>
+                        <button type="submit" class="btn btn-primary" id="signupButton">
+                            <span id="signupButtonText">Create Free Account</span>
+                            <span id="signupLoader" class="loading hidden"></span>
+                        </button>
+                    </form>
+                    <div class="auth-footer">
+                        <p>Already have an account? <a href="#" onclick="showLogin()">Sign in here</a></p>
+                    </div>
+                </div>
+
+                <!-- Developer Login Form -->
+                <div id="developerForm" class="hidden">
+                    <div class="auth-header">
+                        <h1>Developer Access</h1>
+                        <p>Admin dashboard with full system access</p>
+                    </div>
+                    <div id="devError" class="message error-message hidden"></div>
+                    <form id="developerFormElement">
+                        <div class="form-group">
+                            <label for="devEmail">Developer Email</label>
+                            <input type="email" id="devEmail" class="form-control" value="developer@cognify.com" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="devPassword">Developer Password</label>
+                            <input type="password" id="devPassword" class="form-control" placeholder="Enter developer password" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary" id="devButton">
+                            <span id="devButtonText">Access Developer Dashboard</span>
+                            <span id="devLoader" class="loading hidden"></span>
+                        </button>
+                    </form>
+                    <div class="auth-footer">
+                        <p><a href="#" onclick="showLogin()">← Back to login</a></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <div class="container">
+                <p>&copy; 2025 Cognify. AI-powered legal analysis platform. | <a href="mailto:cognifyhq@gmail.com">Support: cognifyhq@gmail.com</a></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dashboard Section -->
+    <div id="dashboardSection" class="dashboard hidden">
+        <header class="dashboard-header">
+            <div class="container">
+                <div class="dashboard-nav">
+                    <a href="#" class="logo">Cognify</a>
+                    <div class="user-info">
+                        <div class="plan-badge" id="userPlan">FREE BETA</div>
+                        <div class="user-avatar" id="userAvatar">JD</div>
+                        <span id="userName">Loading...</span>
+                        <button onclick="logout()" class="btn btn-outline" style="width: auto; padding: 8px 16px; margin-left: 1rem;">Logout</button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div class="dashboard-content">
+            <aside class="sidebar">
+                <ul class="sidebar-nav">
+                    <li><a href="#" onclick="showPage('overview')" class="active">
+                        <span class="icon">📊</span>
+                        Overview
+                    </a></li>
+                    <li><a href="#" onclick="showPage('upload')">
+                        <span class="icon">📄</span>
+                        Contract Analysis
+                    </a></li>
+                    <li><a href="#" onclick="showPage('history')">
+                        <span class="icon">📝</span>
+                        Analysis History
+                    </a></li>
+                    <li><a href="#" onclick="showPage('analytics')">
+                        <span class="icon">📈</span>
+                        Analytics
+                    </a></li>
+                    <li><a href="#" onclick="showPage('settings')">
+                        <span class="icon">⚙️</span>
+                        Settings
+                    </a></li>
+                </ul>
+            </aside>
+
+            <main class="main-content">
+                <!-- Overview Page -->
+                <div id="overviewPage" class="page">
+                    <div class="page-header">
+                        <h1 class="page-title">Welcome to Cognify</h1>
+                        <p class="page-subtitle">AI-powered legal contract analysis - completely free during beta</p>
+                    </div>
+
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-number" id="totalContracts">0</div>
+                            <div class="stat-label">Contracts Analyzed</div>
+                            <div class="stat-change positive" id="contractsChange">Start uploading contracts!</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-number" id="timesSaved">0</div>
+                            <div class="stat-label">Hours Saved</div>
+                            <div class="stat-change positive" id="timeSavedChange">2.5 hours saved per contract</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-number" id="risksFound">0</div>
+                            <div class="stat-label">Risks Identified</div>
+                            <div class="stat-change positive" id="risksChange">AI prevents costly mistakes</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-number">∞</div>
+                            <div class="stat-label">Remaining Analyses</div>
+                            <div class="stat-change">Free Beta - Unlimited!</div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">How Cognify Works</h3>
+                        </div>
+                        <div class="card-body">
+                            <p><strong>1. Upload:</strong> Drop your contract (PDF, DOCX, TXT)</p>
+                            <p><strong>2. Analyze:</strong> Our Legal-BERT AI extracts clauses and assesses risks</p>
+                            <p><strong>3. Review:</strong> Get detailed analysis with recommendations</p>
+                            <p><strong>4. Save Time:</strong> What takes hours manually, we do in seconds</p>
+                            <br>
+                            <p><em>💡 Tip: Start with the "Contract Analysis" tab to upload your first document!</em></p>
+                        </div>
+                    </div>
+
+                    <div class="card" id="recentActivity">
+                        <div class="card-header">
+                            <h3 class="card-title">Recent Activity</h3>
+                        </div>
+                        <div class="card-body">
+                            <p>Your recent contract analyses will appear here.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Upload Page -->
+                <div id="uploadPage" class="page hidden">
+                    <div class="page-header">
+                        <h1 class="page-title">Contract Analysis</h1>
+                        <p class="page-subtitle">Upload your contracts for AI-powered analysis</p>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">Upload Contract</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="upload-area" id="uploadArea">
+                                <div style="font-size: 3rem; margin-bottom: 1rem;">📄</div>
+                                <div class="upload-text">Drop your contract files here</div>
+                                <div class="upload-subtext">Supports PDF, DOCX, and TXT files up to 10MB</div>
+                                <input type="file" id="fileInput" multiple accept=".pdf,.docx,.txt" style="display: none;">
+                                <button onclick="document.getElementById('fileInput').click()" class="btn btn-primary" style="margin-top: 1rem; width: auto;">
+                                    Choose Files
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="analysisResults" class="results-container hidden">
+                        <!-- Results will be populated here -->
+                    </div>
+                </div>
+
+                <!-- History Page -->
+                <div id="historyPage" class="page hidden">
+                    <div class="page-header">
+                        <h1 class="page-title">Analysis History</h1>
+                        <p class="page-subtitle">View and manage your previous contract analyses</p>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">Previous Analyses</h3>
+                        </div>
+                        <div class="card-body" id="historyContent">
+                            <p>Your contract analysis history will appear here once you start analyzing contracts.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Analytics Page -->
+                <div id="analyticsPage" class="page hidden">
+                    <div class="page-header">
+                        <h1 class="page-title">Analytics</h1>
+                        <p class="page-subtitle">Detailed insights and performance metrics</p>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">Performance Analytics</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="stats-grid">
+                                <div class="stat-card">
+                                    <div class="stat-number" id="avgRiskScore">0</div>
+                                    <div class="stat-label">Average Risk Score</div>
+                                </div>
+                                <div class="stat-card">
+                                    <div class="stat-number" id="clausesExtracted">0</div>
+                                    <div class="stat-label">Clauses Extracted</div>
+                                </div>
+                                <div class="stat-card">
+                                    <div class="stat-number" id="complianceIssues">0</div>
+                                    <div class="stat-label">Compliance Issues Found</div>
+                                </div>
+                                <div class="stat-card">
+                                    <div class="stat-number" id="moneySaved">$0</div>
+                                    <div class="stat-label">Estimated Savings</div>
+                                </div>
+                            </div>
+                            <p><em>Analytics will be populated as you analyze more contracts.</em></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Settings Page -->
+                <div id="settingsPage" class="page hidden">
+                    <div class="page-header">
+                        <h1 class="page-title">Settings</h1>
+                        <p class="page-subtitle">Manage your account and preferences</p>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">Account Information</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="form-group">
+                                <label>Name</label>
+                                <input type="text" id="settingsName" class="form-control" readonly>
+                            </div>
+                            <div class="form-group">
+                                <label>Email</label>
+                                <input type="email" id="settingsEmail" class="form-control" readonly>
+                            </div>
+                            <div class="form-group">
+                                <label>Company</label>
+                                <input type="text" id="settingsCompany" class="form-control" readonly>
+                            </div>
+                            <div class="form-group">
+                                <label>Account Type</label>
+                                <input type="text" value="Free Beta User" class="form-control" readonly>
+                            </div>
+                            <p><small><em>Account editing will be available in the full version.</em></small></p>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">Beta Information</h3>
+                        </div>
+                        <div class="card-body">
+                            <p><strong>🎉 You're using Cognify Beta!</strong></p>
+                            <p>• Unlimited contract analysis</p>
+                            <p>• All AI features included</p>
+                            <p>• No time limits</p>
+                            <p>• Premium features coming 2026</p>
+                            <br>
+                            <p><strong>Questions or feedback?</strong> Contact us at <a href="mailto:cognifyhq@gmail.com">cognifyhq@gmail.com</a></p>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        // Configuration
+        const API_BASE_URL = 'http://localhost:5000/api';
+        const DEVELOPER_PASSWORD = 'CognifyDev2025!';
+        
+        // Global state
+        let currentUser = null;
+        let userContracts = [];
+        let isDeveloper = false;
+
+        // Initialize app
+        document.addEventListener('DOMContentLoaded', function() {
+            setupFileUpload();
+            setupEventListeners();
+            checkAuthStatus();
+        });
+
+        // Auth status check
+        function checkAuthStatus() {
+            const token = localStorage.getItem('cognifyToken');
+            const user = localStorage.getItem('cognifyUser');
+            
+            if (token && user) {
+                currentUser = JSON.parse(user);
+                showDashboard();
+                loadUserStats();
+            }
+        }
+
+        // Event listeners
+        function setupEventListeners() {
+            // Login form
+            document.getElementById('loginFormElement').addEventListener('submit', handleLogin);
+            
+            // Signup form
+            document.getElementById('signupFormElement').addEventListener('submit', handleSignup);
+            
+            // Developer form
+            document.getElementById('developerFormElement').addEventListener('submit', handleDeveloperLogin);
+        }
+
+        // Auth Functions
+        function showLogin() {
+            hideAllAuthForms();
+            document.getElementById('loginForm').classList.remove('hidden');
+        }
+
+        function showSignup() {
+            hideAllAuthForms();
+            document.getElementById('signupForm').classList.remove('hidden');
+        }
+
+        function showDeveloperLogin() {
+            hideAllAuthForms();
+            document.getElementById('developerForm').classList.remove('hidden');
+        }
+
+        function hideAllAuthForms() {
+            document.getElementById('loginForm').classList.add('hidden');
+            document.getElementById('signupForm').classList.add('hidden');
+            document.getElementById('developerForm').classList.add('hidden');
+        }
+
+        // Handle Login
+        async function handleLogin(e) {
+            e.preventDefault();
+            
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+            
+            showLoading('login');
+            hideMessages('login');
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ email, password })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    // Store auth data
+                    localStorage.setItem('cognifyToken', data.token);
+                    localStorage.setItem('cognifyUser', JSON.stringify(data.user));
+                    
+                    currentUser = data.user;
+                    
+                    showMessage('login', 'Login successful!', 'success');
+                    
+                    setTimeout(() => {
+                        showDashboard();
+                        loadUserStats();
+                    }, 1000);
+                } else {
+                    showMessage('login', data.error || 'Login failed', 'error');
+                }
+            } catch (error) {
+                console.error('Login error:', error);
+                showMessage('login', 'Connection error. Please try again.', 'error');
+            }
+            
+            hideLoading('login');
+        }
+
+        // Handle Signup
+        async function handleSignup(e) {
+            e.preventDefault();
+            
+            const formData = {
+                name: document.getElementById('signupName').value,
+                email: document.getElementById('signupEmail').value,
+                password: document.getElementById('signupPassword').value,
+                company: document.getElementById('signupCompany').value
+            };
+            
+            showLoading('signup');
+            hideMessages('signup');
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/register`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(formData)
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    // Store auth data
+                    localStorage.setItem('cognifyToken', data.token);
+                    localStorage.setItem('cognifyUser', JSON.stringify(data.user));
+                    
+                    currentUser = data.user;
+                    
+                    showMessage('signup', 'Account created successfully!', 'success');
+                    
+                    setTimeout(() => {
+                        showDashboard();
+                        loadUserStats();
+                    }, 1000);
+                } else {
+                    showMessage('signup', data.error || 'Registration failed', 'error');
+                }
+            } catch (error) {
+                console.error('Signup error:', error);
+                showMessage('signup', 'Connection error. Please try again.', 'error');
+            }
+            
+            hideLoading('signup');
+        }
+
+        // Handle Developer Login
+        async function handleDeveloperLogin(e) {
+            e.preventDefault();
+            
+            const email = document.getElementById('devEmail').value;
+            const password = document.getElementById('devPassword').value;
+            
+            showLoading('dev');
+            hideMessages('dev');
+
+            // Check developer credentials
+            if (email === 'developer@cognify.com' && password === DEVELOPER_PASSWORD) {
+                // Create developer user
+                currentUser = {
+                    id: 'dev',
+                    name: 'Cognify Developer',
+                    email: 'developer@cognify.com',
+                    plan: 'DEVELOPER',
+                    contracts_used: 999,
+                    contracts_limit: 999999
+                };
+                
+                isDeveloper = true;
+                localStorage.setItem('cognifyUser', JSON.stringify(currentUser));
+                localStorage.setItem('cognifyToken', 'dev-token');
+                
+                showMessage('dev', 'Developer access granted!', 'success');
+                
+                setTimeout(() => {
+                    showDashboard();
+                    loadDeveloperStats();
+                }, 1000);
+            } else {
+                showMessage('dev', 'Invalid developer credentials', 'error');
+            }
+            
+            hideLoading('dev');
+        }
+
+        // Dashboard Functions
+        function showDashboard() {
+            document.getElementById('authSection').classList.add('hidden');
+            document.getElementById('dashboardSection').classList.remove('hidden');
+            
+            // Update user info in header
+            document.getElementById('userName').textContent = currentUser.name;
+            document.getElementById('userAvatar').textContent = getInitials(currentUser.name);
+            document.getElementById('userPlan').textContent = isDeveloper ? 'DEVELOPER' : 'FREE BETA';
+            
+            // Update settings form
+            document.getElementById('settingsName').value = currentUser.name;
+            document.getElementById('settingsEmail').value = currentUser.email;
+            document.getElementById('settingsCompany').value = currentUser.company || '';
+            
+            showPage('overview');
+        }
+
+        function showPage(pageId) {
+            // Hide all pages
+            document.querySelectorAll('.page').forEach(page => page.classList.add('hidden'));
+            
+            // Show selected page
+            document.getElementById(pageId + 'Page').classList.remove('hidden');
+            
+            // Update nav
+            document.querySelectorAll('.sidebar-nav a').forEach(link => link.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            // Load page specific data
+            if (pageId === 'history') {
+                loadContractHistory();
+            } else if (pageId === 'analytics') {
+                loadAnalytics();
+            }
+        }
+
+        function logout() {
+            currentUser = null;
+            isDeveloper = false;
+            userContracts = [];
+            
+            localStorage.removeItem('cognifyToken');
+            localStorage.removeItem('cognifyUser');
+            
+            // Reset forms
+            document.getElementById('loginFormElement').reset();
+            document.getElementById('signupFormElement').reset();
+            document.getElementById('developerFormElement').reset();
+            
+            // Clear results
+            document.getElementById('analysisResults').innerHTML = '';
+            document.getElementById('analysisResults').classList.add('hidden');
+            
+            // Switch back to auth
+            document.getElementById('dashboardSection').classList.add('hidden');
+            document.getElementById('authSection').classList.remove('hidden');
+            
+            showLogin();
+        }
+
+        // File Upload Functions
+        function setupFileUpload() {
+            const uploadArea = document.getElementById('uploadArea');
+            const fileInput = document.getElementById('fileInput');
+
+            uploadArea.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                uploadArea.classList.add('dragover');
+            });
+
+            uploadArea.addEventListener('dragleave', (e) => {
+                e.preventDefault();
+                uploadArea.classList.remove('dragover');
+            });
+
+            uploadArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                uploadArea.classList.remove('dragover');
+                const files = e.dataTransfer.files;
+                handleFiles(files);
+            });
+
+            fileInput.addEventListener('change', (e) => {
+                handleFiles(e.target.files);
+            });
+        }
+
+        function handleFiles(files) {
+            const resultsContainer = document.getElementById('analysisResults');
+            resultsContainer.innerHTML = '';
+            resultsContainer.classList.remove('hidden');
+
+            Array.from(files).forEach((file, index) => {
+                setTimeout(() => {
+                    analyzeContract(file);
+                }, index * 1000); // Stagger analysis
+            });
+        }
+
+        async function analyzeContract(file) {
+            const resultsContainer = document.getElementById('analysisResults');
+            
+            // Create result element
+            const resultElement = document.createElement('div');
+            resultElement.className = 'analysis-result';
+            resultElement.innerHTML = `
+                <div class="result-header">
+                    <div class="result-title">${file.name}</div>
+                    <div class="risk-badge risk-medium">Analyzing...</div>
+                </div>
+                <div class="result-content">
+                    <div class="loading" style="margin: 2rem auto; display: block;"></div>
+                    <p style="text-align: center; color: #64748b;">AI is analyzing your contract...</p>
+                </div>
+            `;
+
+            resultsContainer.appendChild(resultElement);
+
+            try {
+                // Prepare form data
+                const formData = new FormData();
+                formData.append('file', file);
+
+                // Get auth token
+                const token = localStorage.getItem('cognifyToken');
+                
+                const response = await fetch(`${API_BASE_URL}/upload`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    displayAnalysisResult(resultElement, result);
+                    
+                    // Update user stats
+                    currentUser.contracts_used++;
+                    localStorage.setItem('cognifyUser', JSON.stringify(currentUser));
+                    updateStatsDisplay();
+                    
+                    // Add to contracts list
+                    userContracts.unshift(result);
+                } else {
+                    displayAnalysisError(resultElement, result.error);
+                }
+            } catch (error) {
+                console.error('Analysis error:', error);
+                displayAnalysisError(resultElement, 'Connection error. Please try again.');
+            }
+        }
+
+        function displayAnalysisResult(element, result) {
+            const analysis = result.analysis;
+            const riskLevel = getRiskLevel(analysis.risk_score);
+            
+            element.innerHTML = `
+                <div class="result-header">
+                    <div class="result-title">${result.filename}</div>
+                    <div class="risk-badge risk-${riskLevel.toLowerCase()}">${riskLevel} Risk (${analysis.risk_score}/100)</div>
+                </div>
+                <div class="result-content">
+                    <div class="clause-section">
+                        <h4>📋 Extracted Clauses</h4>
+                        <ul class="clause-list">
+                            ${Object.entries(analysis.clauses).map(([type, details]) => 
+                                `<li><strong>${type}:</strong> ${details}</li>`
+                            ).join('')}
+                        </ul>
+                    </div>
+                    
+                    ${analysis.risks.length > 0 ? `
+                    <div class="risk-section">
+                        <h4>⚠️ Risk Assessment</h4>
+                        ${analysis.risks.map(risk => `
+                            <div class="risk-item ${risk.level}">
+                                <strong>${risk.description}</strong>
+                                <p>${risk.recommendation}</p>
+                            </div>
+                        `).join('')}
+                    </div>
+                    ` : ''}
+                    
+                    ${analysis.compliance_issues.length > 0 ? `
+                    <div class="compliance-section">
+                        <h4>🔒 Compliance Issues</h4>
+                        ${analysis.compliance_issues.map(issue => `
+                            <div class="compliance-item">
+                                <strong>${issue.regulation}: ${issue.issue}</strong>
+                                <p>${issue.recommendation}</p>
+                            </div>
+                        `).join('')}
+                    </div>
+                    ` : ''}
+                    
+                    <div class="clause-section">
+                        <h4>📄 Summary</h4>
+                        <p>${analysis.summary.overview}</p>
+                        <ul class="clause-list">
+                            ${analysis.summary.key_terms.map(term => `<li>${term}</li>`).join('')}
+                        </ul>
+                    </div>
+                    
+                    <div style="margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid #e5e7eb;">
+                        <button class="btn btn-outline" style="width: auto; margin-right: 1rem;" onclick="exportAnalysis('${result.filename}')">
+                            📁 Export Report
+                        </button>
+                        <button class="btn btn-primary" style="width: auto;" onclick="shareAnalysis('${result.filename}')">
+                            📤 Share Analysis
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function displayAnalysisError(element, error) {
+            element.innerHTML = `
+                <div class="result-header">
+                    <div class="result-title">Analysis Error</div>
+                    <div class="risk-badge risk-high">Failed</div>
+                </div>
+                <div class="result-content">
+                    <p style="color: #dc2626;">❌ ${error}</p>
+                    <p style="color: #64748b; margin-top: 1rem;">Please try again or contact support at cognifyhq@gmail.com</p>
+                </div>
+            `;
+        }
+
+        // Stats and Analytics Functions
+        async function loadUserStats() {
+            try {
+                const token = localStorage.getItem('cognifyToken');
+                const response = await fetch(`${API_BASE_URL}/user/stats`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    updateStatsDisplay(data.stats);
+                }
+            } catch (error) {
+                console.error('Stats loading error:', error);
+                // Use current user data as fallback
+                updateStatsDisplay();
+            }
+        }
+
+        function loadDeveloperStats() {
+            // Show enhanced stats for developer
+            updateStatsDisplay({
+                total_contracts: 42,
+                avg_risk_score: 67.3,
+                hours_saved: 105,
+                recent_activity: []
+            });
+        }
+
+        function updateStatsDisplay(stats = null) {
+            if (stats) {
+                document.getElementById('totalContracts').textContent = stats.total_contracts;
+                document.getElementById('timesSaved').textContent = Math.round(stats.hours_saved);
+                document.getElementById('risksFound').textContent = stats.total_contracts * 2; // Estimate
+                document.getElementById('avgRiskScore').textContent = stats.avg_risk_score;
+                document.getElementById('clausesExtracted').textContent = stats.total_contracts * 5; // Estimate
+                document.getElementById('complianceIssues').textContent = Math.round(stats.total_contracts * 0.3); // Estimate
+                document.getElementById('moneySaved').textContent = ' + (stats.hours_saved * 150).toLocaleString(); // $150/hour estimate
+            } else {
+                document.getElementById('totalContracts').textContent = currentUser.contracts_used;
+                document.getElementById('timesSaved').textContent = Math.round(currentUser.contracts_used * 2.5);
+                document.getElementById('risksFound').textContent = currentUser.contracts_used * 2;
+            }
+        }
+
+        async function loadContractHistory() {
+            const historyContent = document.getElementById('historyContent');
+            
+            try {
+                const token = localStorage.getItem('cognifyToken');
+                const response = await fetch(`${API_BASE_URL}/contracts`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    displayContractHistory(data.contracts);
+                } else {
+                    historyContent.innerHTML = '<p>Unable to load contract history.</p>';
+                }
+            } catch (error) {
+                console.error('History loading error:', error);
+                historyContent.innerHTML = '<p>Your contract analysis history will appear here once you start analyzing contracts.</p>';
+            }
+        }
+
+        function displayContractHistory(contracts) {
+            const historyContent = document.getElementById('historyContent');
+            
+            if (contracts.length === 0) {
+                historyContent.innerHTML = '<p>No contracts analyzed yet. Start by uploading a contract!</p>';
+                return;
+            }
+            
+            historyContent.innerHTML = contracts.map(contract => `
+                <div class="analysis-result" style="margin-bottom: 1rem;">
+                    <div class="result-header">
+                        <div class="result-title">${contract.filename}</div>
+                        <div class="risk-badge risk-${getRiskLevel(contract.risk_score).toLowerCase()}">
+                            ${getRiskLevel(contract.risk_score)} Risk (${contract.risk_score}/100)
+                        </div>
+                    </div>
+                    <div class="result-content">
+                        <p><strong>Analyzed:</strong> ${new Date(contract.created_at).toLocaleDateString()}</p>
+                        <button class="btn btn-outline" style="width: auto; margin-top: 1rem;" 
+                                onclick="viewContractDetails('${contract.filename}')">
+                            View Details
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function loadAnalytics() {
+            // Analytics loaded with stats
+            updateStatsDisplay();
+        }
+
+        // Utility Functions
+        function getInitials(name) {
+            return name.split(' ').map(n => n[0]).join('').toUpperCase().substring(0, 2);
+        }
+
+        function getRiskLevel(score) {
+            if (score >= 70) return 'High';
+            if (score >= 40) return 'Medium';
+            return 'Low';
+        }
+
+        function showLoading(type) {
+            document.getElementById(type + 'Button').disabled = true;
+            document.getElementById(type + 'ButtonText').classList.add('hidden');
+            document.getElementById(type + 'Loader').classList.remove('hidden');
+        }
+
+        function hideLoading(type) {
+            document.getElementById(type + 'Button').disabled = false;
+            document.getElementById(type + 'ButtonText').classList.remove('hidden');
+            document.getElementById(type + 'Loader').classList.add('hidden');
+        }
+
+        function showMessage(type, message, messageType) {
+            const messageElement = document.getElementById(type + (messageType === 'error' ? 'Error' : 'Success'));
+            messageElement.textContent = message;
+            messageElement.classList.remove('hidden');
+            
+            setTimeout(() => {
+                messageElement.classList.add('hidden');
+            }, 5000);
+        }
+
+        function hideMessages(type) {
+            document.getElementById(type + 'Error').classList.add('hidden');
+            if (document.getElementById(type + 'Success')) {
+                document.getElementById(type + 'Success').classList.add('hidden');
+            }
+        }
+
+        // Export and Share Functions
+        function exportAnalysis(filename) {
+            alert('📁 Export feature coming soon! For now, you can screenshot or copy the analysis results.');
+        }
+
+        function shareAnalysis(filename) {
+            if (navigator.share) {
+                navigator.share({
+                    title: 'Cognify Contract Analysis',
+                    text: `I analyzed "${filename}" with Cognify AI`,
+                    url: window.location.href
+                });
+            } else {
+                // Fallback
+                const url = window.location.href;
+                navigator.clipboard.writeText(url);
+                alert('🔗 Link copied to clipboard!');
+            }
+        }
+
+        function viewContractDetails(filename) {
+            alert(`📄 Viewing details for "${filename}" - Full detail view coming soon!`);
+        }
+
+        // Demo function for testing
+        function runDemo() {
+            if (isDeveloper) {
+                alert('🚀 Developer mode active! All features unlocked.');
+            }
+        }
+    </script>
+</body>
+</html>
